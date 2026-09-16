@@ -1,0 +1,357 @@
+{
+  "SpaceNavigator": {
+    "type": "OcaBin",
+    "implements": "APK:PODS/APK:BareMetal/SRC/Monitor Probes/SpaceNavigator/spacenavigator_probe.py",
+    "description": {
+      "En": "🕹️ A 3Dconnexion puck as a connection point — six axes and two buttons on the bus."
+    },
+    "behavior": {
+      "overflow_ns": "auto"
+    },
+    "blocks": {
+      "Identity": {
+        "type": "OcaBlock",
+        "description": {
+          "En": "SpaceNavigator — identity and binding"
+        },
+        "layout_columns": 2,
+        "fields": {
+          "identity": {
+            "type": "_Label",
+            "domain": {
+              "units": null
+            },
+            "label": {
+              "En": "🕹️ SpaceNavigator",
+              "Fr": "🕹️ SpaceNavigator",
+              "De": "🕹️ SpaceNavigator",
+              "Es": "🕹️ SpaceNavigator"
+            },
+            "AES70": "OcaStringSensor"
+          },
+          "purpose": {
+            "type": "_Label",
+            "domain": {
+              "units": null
+            },
+            "label": {
+              "En": "Six degrees of freedom, coalesced to a beat and published where anything may listen.",
+              "Fr": "Six degrees of freedom, coalesced to a beat and published where anything may listen.",
+              "De": "Six degrees of freedom, coalesced to a beat and published where anything may listen.",
+              "Es": "Six degrees of freedom, coalesced to a beat and published where anything may listen."
+            },
+            "AES70": "OcaStringSensor"
+          },
+          "interface": {
+            "type": "_ValueBox",
+            "id": "SpaceNavigator_iface",
+            "lbl": "USB HID · 046d"
+          },
+          "topic": {
+            "type": "_ValueBox",
+            "id": "SpaceNavigator_topic",
+            "lbl": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/telemetry"
+          },
+          "status": {
+            "type": "_ValueBox",
+            "id": "SpaceNavigator_status",
+            "lbl": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/status"
+          },
+          "presence": {
+            "type": "_Label",
+            "domain": {
+              "units": null
+            },
+            "label": {
+              "En": "🕹️ Retained status, three states — online — a probe is running on this host and the axes below are live · offline — a probe ran here and died; its Last Will wrote this, so it is a fault somebody can act on · absent — NO retained message at all. This bench has no puck and none is coming. It is not \"offline\": will_set only fires for a probe that connected once, so a host that never had one leaves the topic empty, permanently and correctly. Nothing publishes this word and nothing may — a retained status from a bench with no probe is a document nothing stands behind, and subject_holder would read the empty bench as occupied. A consumer names the state for itself when the branch has been silent: relay-puck-to-cloud.js mints it as OS.PUCK_ABSENT and answers the point cloud's ready handshake with it, and spaceMouse.ts exports the same word as PUCK_ABSENT. A consumer that meets it must SAY the puck is not present and must not assume a frame — an assumed convention is the guess this retained design exists to refuse.",
+              "Fr": "🕹️ Retained status, three states — online — a probe is running on this host and the axes below are live · offline — a probe ran here and died; its Last Will wrote this, so it is a fault somebody can act on · absent — NO retained message at all. This bench has no puck and none is coming. It is not \"offline\": will_set only fires for a probe that connected once, so a host that never had one leaves the topic empty, permanently and correctly. Nothing publishes this word and nothing may — a retained status from a bench with no probe is a document nothing stands behind, and subject_holder would read the empty bench as occupied. A consumer names the state for itself when the branch has been silent: relay-puck-to-cloud.js mints it as OS.PUCK_ABSENT and answers the point cloud's ready handshake with it, and spaceMouse.ts exports the same word as PUCK_ABSENT. A consumer that meets it must SAY the puck is not present and must not assume a frame — an assumed convention is the guess this retained design exists to refuse.",
+              "De": "🕹️ Retained status, three states — online — a probe is running on this host and the axes below are live · offline — a probe ran here and died; its Last Will wrote this, so it is a fault somebody can act on · absent — NO retained message at all. This bench has no puck and none is coming. It is not \"offline\": will_set only fires for a probe that connected once, so a host that never had one leaves the topic empty, permanently and correctly. Nothing publishes this word and nothing may — a retained status from a bench with no probe is a document nothing stands behind, and subject_holder would read the empty bench as occupied. A consumer names the state for itself when the branch has been silent: relay-puck-to-cloud.js mints it as OS.PUCK_ABSENT and answers the point cloud's ready handshake with it, and spaceMouse.ts exports the same word as PUCK_ABSENT. A consumer that meets it must SAY the puck is not present and must not assume a frame — an assumed convention is the guess this retained design exists to refuse.",
+              "Es": "🕹️ Retained status, three states — online — a probe is running on this host and the axes below are live · offline — a probe ran here and died; its Last Will wrote this, so it is a fault somebody can act on · absent — NO retained message at all. This bench has no puck and none is coming. It is not \"offline\": will_set only fires for a probe that connected once, so a host that never had one leaves the topic empty, permanently and correctly. Nothing publishes this word and nothing may — a retained status from a bench with no probe is a document nothing stands behind, and subject_holder would read the empty bench as occupied. A consumer names the state for itself when the branch has been silent: relay-puck-to-cloud.js mints it as OS.PUCK_ABSENT and answers the point cloud's ready handshake with it, and spaceMouse.ts exports the same word as PUCK_ABSENT. A consumer that meets it must SAY the puck is not present and must not assume a frame — an assumed convention is the guess this retained design exists to refuse."
+            },
+            "AES70": "OcaStringSensor"
+          },
+          "frame": {
+            "type": "_ValueBox",
+            "id": "SpaceNavigator_frame",
+            "lbl": "right-handed · +X right, +Y forward (away from the operator), +Z up"
+          }
+        },
+        "cosmetics": {
+          "colors": {
+            "primary": "#FF9900",
+            "secondary": "#444444",
+            "background": "#2b2b2b"
+          }
+        }
+      },
+      "Control": {
+        "type": "OcaBlock",
+        "description": {
+          "En": "SpaceNavigator — the six axes, in the device's own order"
+        },
+        "layout_columns": 6,
+        "fields": {
+          "x": {
+            "type": "_SmartMeter",
+            "label": {
+              "En": "↔ X",
+              "Fr": "↔ X",
+              "De": "↔ X",
+              "Es": "↔ X"
+            },
+            "topic": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/telemetry",
+            "geometry": {
+              "width": 60,
+              "height": 180,
+              "orientation": "vert"
+            },
+            "domain": {
+              "primary": {
+                "min": -350.0,
+                "max": 350.0,
+                "law": "lin",
+                "unit": "count"
+              }
+            },
+            "dynamics": {
+              "ballistics": "peak",
+              "fps_limit": 30
+            },
+            "notes": "translate · left / right · + is right",
+            "AES70": "OcaInt32Sensor"
+          },
+          "y": {
+            "type": "_SmartMeter",
+            "label": {
+              "En": "↕ Y",
+              "Fr": "↕ Y",
+              "De": "↕ Y",
+              "Es": "↕ Y"
+            },
+            "topic": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/telemetry",
+            "geometry": {
+              "width": 60,
+              "height": 180,
+              "orientation": "vert"
+            },
+            "domain": {
+              "primary": {
+                "min": -350.0,
+                "max": 350.0,
+                "law": "lin",
+                "unit": "count"
+              }
+            },
+            "dynamics": {
+              "ballistics": "peak",
+              "fps_limit": 30
+            },
+            "notes": "translate · push / pull · + is forward, away from the operator",
+            "AES70": "OcaInt32Sensor"
+          },
+          "z": {
+            "type": "_SmartMeter",
+            "label": {
+              "En": "⇕ Z",
+              "Fr": "⇕ Z",
+              "De": "⇕ Z",
+              "Es": "⇕ Z"
+            },
+            "topic": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/telemetry",
+            "geometry": {
+              "width": 60,
+              "height": 180,
+              "orientation": "vert"
+            },
+            "domain": {
+              "primary": {
+                "min": -350.0,
+                "max": 350.0,
+                "law": "lin",
+                "unit": "count"
+              }
+            },
+            "dynamics": {
+              "ballistics": "peak",
+              "fps_limit": 30
+            },
+            "notes": "translate · lift / press · + is up",
+            "AES70": "OcaInt32Sensor"
+          },
+          "pitch": {
+            "type": "_SmartMeter",
+            "label": {
+              "En": "⤒ Pitch",
+              "Fr": "⤒ Pitch",
+              "De": "⤒ Pitch",
+              "Es": "⤒ Pitch"
+            },
+            "topic": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/telemetry",
+            "geometry": {
+              "width": 60,
+              "height": 180,
+              "orientation": "vert"
+            },
+            "domain": {
+              "primary": {
+                "min": -350.0,
+                "max": 350.0,
+                "law": "lin",
+                "unit": "count"
+              }
+            },
+            "dynamics": {
+              "ballistics": "peak",
+              "fps_limit": 30
+            },
+            "notes": "rotate · nose up / down · + is nose up",
+            "AES70": "OcaInt32Sensor"
+          },
+          "roll": {
+            "type": "_SmartMeter",
+            "label": {
+              "En": "⤪ Roll",
+              "Fr": "⤪ Roll",
+              "De": "⤪ Roll",
+              "Es": "⤪ Roll"
+            },
+            "topic": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/telemetry",
+            "geometry": {
+              "width": 60,
+              "height": 180,
+              "orientation": "vert"
+            },
+            "domain": {
+              "primary": {
+                "min": -350.0,
+                "max": 350.0,
+                "law": "lin",
+                "unit": "count"
+              }
+            },
+            "dynamics": {
+              "ballistics": "peak",
+              "fps_limit": 30
+            },
+            "notes": "rotate · tilt left / right · + is tilt right",
+            "AES70": "OcaInt32Sensor"
+          },
+          "yaw": {
+            "type": "_SmartMeter",
+            "label": {
+              "En": "⟳ Yaw",
+              "Fr": "⟳ Yaw",
+              "De": "⟳ Yaw",
+              "Es": "⟳ Yaw"
+            },
+            "topic": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/telemetry",
+            "geometry": {
+              "width": 60,
+              "height": 180,
+              "orientation": "vert"
+            },
+            "domain": {
+              "primary": {
+                "min": -350.0,
+                "max": 350.0,
+                "law": "lin",
+                "unit": "count"
+              }
+            },
+            "dynamics": {
+              "ballistics": "peak",
+              "fps_limit": 30
+            },
+            "notes": "rotate · twist · + is counter-clockwise seen from above",
+            "AES70": "OcaInt32Sensor"
+          }
+        },
+        "cosmetics": {
+          "colors": {
+            "primary": "#FF9900",
+            "secondary": "#444444",
+            "background": "#2b2b2b"
+          }
+        }
+      },
+      "Buttons": {
+        "type": "OcaBlock",
+        "description": {
+          "En": "SpaceNavigator — the two buttons"
+        },
+        "layout_columns": 2,
+        "fields": {
+          "left": {
+            "type": "_ValueBox",
+            "id": "SpaceNavigator_btn_left",
+            "lbl": "Left",
+            "domain": {
+              "primary": {
+                "min": 0,
+                "max": 1,
+                "law": "lin",
+                "unit": "bool"
+              }
+            },
+            "AES70": "OcaBooleanSensor"
+          },
+          "right": {
+            "type": "_ValueBox",
+            "id": "SpaceNavigator_btn_right",
+            "lbl": "Right",
+            "domain": {
+              "primary": {
+                "min": 0,
+                "max": 1,
+                "law": "lin",
+                "unit": "bool"
+              }
+            },
+            "AES70": "OcaBooleanSensor"
+          }
+        },
+        "cosmetics": {
+          "colors": {
+            "primary": "#FF9900",
+            "secondary": "#444444",
+            "background": "#2b2b2b"
+          }
+        }
+      },
+      "Telemetry": {
+        "type": "OcaTable",
+        "description": "SpaceNavigator — live telemetry",
+        "topic": "APK.audio/System/BareMetal/HID/SpaceNavigator/{host}/telemetry",
+        "headers": [
+          "node",
+          "key",
+          "value",
+          "unit",
+          "quality",
+          "last_seen"
+        ],
+        "read_cvs": true,
+        "write_cvs": false,
+        "Add_Row": false,
+        "Delete_Row": false,
+        "Undo": false,
+        "height": 8,
+        "Sort": true,
+        "data": {},
+        "notes": "Six axes coalesced to a beat: events are drained to exhaustion before publishing, because six axes arrive as six events followed by a SYN and publishing between them puts a frame on the bus in which the hand has never been.",
+        "layout": {
+          "sticky": "ew",
+          "padx": 5,
+          "pady": 5
+        },
+        "cosmetics": {
+          "colors": {
+            "primary": "#FF9900",
+            "secondary": "#444444",
+            "background": "#2b2b2b"
+          }
+        }
+      }
+    }
+  }
+}
