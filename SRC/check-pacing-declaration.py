@@ -47,12 +47,12 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROBE = os.path.join(HERE, "spacenavigator_probe.py")
-# The settings window lives in another stack. Four levels up is `APK:PODS/`
-# — `SpaceNavigator/` → `Monitor Probes/` → `SRC/` → `APK:BareMetal/` — which is
-# the level the 2026-09-06 split made the crossing point between stacks.
+# The settings window lives in another stack. Two levels up is `POD:APK/`
+# — `SRC/` → `APK:plugin:SPACENAVIGATOR/` — the pod root every stack is its own
+# repository in since 2026-09-17; the window is in `APK:web:Static/SRC/`.
 WINDOW = os.path.normpath(os.path.join(
-    HERE, "..", "..", "..", "..",
-    "APK:audio:WebPortal", "SRC", "APK:OS", "SpaceMouse", "settings",
+    HERE, "..", "..",
+    "APK:web:Static", "SRC", "APK:OS", "SpaceMouse", "settings",
     "space-mouse-settings.js"))
 
 CLASS = "SpaceNavigatorProbe"

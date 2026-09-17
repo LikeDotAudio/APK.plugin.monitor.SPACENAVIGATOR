@@ -57,7 +57,14 @@ PROBE = os.path.join(HERE, "spacenavigator_probe.py")
 # import `mqtt_broker_discovery` at all. The driver below supplies it, or every
 # mutation "fails" on an ImportError and the arms asserting that it fails pass
 # without the defect ever being reached. Same relative path the probe uses.
-SHARED = os.path.abspath(os.path.join(HERE, "..", "..", "Baremetal:Manager"))
+# Checkout spelling first (`APK:plugin:SPACENAVIGATOR/SRC` → `POD:APK/`), then
+# the image's (`BareMetal/Monitor Probes/SpaceNavigator` → `BareMetal/`).
+SHARED = next(
+    (os.path.abspath(p) for p in (
+        os.path.join(HERE, "..", "..", "APK:BareMetal", "SRC", "Baremetal:Manager"),
+        os.path.join(HERE, "..", "..", "Baremetal:Manager"))
+     if os.path.isdir(p)),
+    os.path.abspath(os.path.join(HERE, "..", "..", "Baremetal:Manager")))
 
 failures = 0
 asserted = 0
