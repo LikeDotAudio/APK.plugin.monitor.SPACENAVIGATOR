@@ -1,0 +1,49 @@
+# APK:plugin:SPACENAVIGATOR — a 3Dconnexion puck's six axes and two buttons on the bus, one container.
+#     COMPOSE_PROFILES=puck docker compose -f 'APK:PODS/POD:APK/APK:plugin:SPACENAVIGATOR/Docker/docker-compose.yml' up -d --build
+# Normally started with the other plugins, by node role (see APK:plugins:Build):
+#     COMPOSE_PROFILES=discovery,l2,puck docker compose -f 'APK:PODS/POD:APK/APK:plugins:Build/Docker/docker-compose.yml' up -d
+# The capability floor, the broker variables and the volumes are the base
+# service in APK:plugins:Build/Docker/plugin-base.yml; this file says only what
+# is THIS plugin's. No bind mounts, so no `bind:` sub-key to carry.
+
+# ONE PROJECT WITH THE REST (`apk-audio`), so the plugins clump with the node.
+name: apk-audio
+
+services:
+  spacenavigator:
+    extends:
+      file: "../../APK:plugins:Build/Docker/plugin-base.yml"
+      service: plugin-bridge
+    build:
+      target: plugins-python
+    image: apk-plugins-python:local
+    container_name: Plugin-SPACENAVIGATOR
+    # ITS OWN PROFILE, and no role includes it: a device named in `devices:`
+    # that is not plugged in makes the container refuse to start, so only a box
+    # with a puck on it says `puck`. It was `enabled: false` on the roster for
+    # the same reason.
+    profiles: [puck]
+    # `on-failure`, as on the roster: a clean exit means the probe decided there
+    # is nothing to read, and restarting it does not change that.
+    restart: on-failure
+    working_dir: "/opt/apk/BareMetal/Monitor Probes/SpaceNavigator"
+    command: ["python3", "spacenavigator_probe.py", "--broker", "${APK_PLUGIN_BRIDGE_MQTT_HOST:-host.docker.internal}", "--port", "${APK_BAREMETAL_MQTT_PORT:-1883}"]
+    devices:
+      # by-id rather than /dev/input/eventN: the number is assigned in plug
+      # order and moves between boots. Mapped to event0, which the probe's
+      # find_puck() confirms by asking the node what it is.
+      - "${APK_SPACENAVIGATOR_DEVICE:-/dev/input/by-id/usb-3Dconnexion_SpaceNavigator-event-if00}:/dev/input/event0"
+    # The host's `input` group, BY NUMBER: the image has no group of that name
+    # to resolve, and evdev nodes are 0660 root:input. 995 is this bench's
+    # (`getent group input`); another host sets APK_INPUT_GID.
+    group_add: ["${APK_INPUT_GID:-995}"]
+    healthcheck:
+      disable: true
+
+volumes:
+  # LOGGER STORAGE — owned by DATABSE:volume:Log STORAGE, which is up first.
+  apk-audio-logs:
+    name: apk-audio-logs
+    external: true
+  mac-lookup-cache:
+    name: apk-audio-mac-lookup-cache
