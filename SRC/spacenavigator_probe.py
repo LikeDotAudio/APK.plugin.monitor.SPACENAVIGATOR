@@ -260,6 +260,15 @@ for _manager in (
     if os.path.isdir(_manager):
         sys.path.insert(0, os.path.abspath(_manager))
 import mqtt_broker_discovery
+# `incoming/api` — the shared self-description every plugin publishes, so this
+# probe appears in `GET /plugins` on the node beside the twenty-three Rust ones.
+# SAME DIRECTORY AS mqtt_broker_discovery, so the sys.path entry above serves
+# both. A probe that cannot find it still runs: the API is commentary, and
+# losing it must not cost the puck this probe exists to read.
+try:
+    import apk_plugin_api
+except ImportError:                                     # pragma: no cover
+    apk_plugin_api = None
 
 
 def broker_candidates():
@@ -604,6 +613,19 @@ class SpaceNavigatorProbe:
         self.control_topic = f"{self.probe_topic}/control"
         self.config_topic = f"{self.probe_topic}/config"
 
+        # THE TOKEN IS THE BUS SPELLING — `GET /plugins/spacenavigator`. The
+        # config reported is what this probe is RUNNING on (rate, deadband and
+        # the node it opened), not a file: `honour_settings` can move rate and
+        # deadband from a retained document at any moment, and a description
+        # that showed the file would show the wrong numbers exactly when
+        # somebody was asking why the numbers were wrong.
+        self.api = apk_plugin_api.PluginApi(
+            "spacenavigator",
+            config_source="retained config topic + command line",
+            broker_host=broker or "",
+            broker_port=port or 0,
+        ) if apk_plugin_api else None
+
         self.client = None
         self.running = True
         self.fd = None
@@ -872,6 +894,39 @@ class SpaceNavigatorProbe:
         print(f"📡 [Subscribed] {self.config_topic}")
         self.publish_status("online")
 
+        # ON EVERY CONNECT, NOT ONCE: a broker that lost its retained store has
+        # lost the description too, and a subscription does not survive a
+        # reconnect with a clean session. Same placement as the Rust runner's.
+        if self.api:
+            self.api.broker_host = self.broker or self.api.broker_host
+            self.api.broker_port = self.port or self.api.broker_port
+            self.api.config = {"spacenavigator": {
+                "rate_hz": self.rate, "deadband": self.deadband,
+                "topic_base": self.topic_base}}
+            self.api.attach(client)
+            self.api.publish(client, **self.api_fields())
+            print(f"📡 [Subscribed] {apk_plugin_api.api_get_topic(self.api.token)}")
+
+    def api_fields(self) -> dict:
+        """The live half of the description, read where the probe knows it.
+
+        `config` carries rate and deadband AS THEY STAND, not as they were
+        given: `honour_settings` moves both from a retained document at any
+        moment, so a description built from the command line would show the
+        wrong numbers at exactly the moment somebody was asking why the numbers
+        were wrong.
+
+        `device` rides in `extra`, which lands as a TOP-LEVEL key beside the
+        standard twelve — what puck is open is this plugin's alone and has no
+        home in a shape every plugin shares.
+        """
+        return {
+            "agents": ["puck"],
+            "presence_online": 1 if self.fd is not None else 0,
+            "extra": {"device": {"node": self.node, "identity": self.identity,
+                                 "grabbed": self.lock_fd is not None}},
+        }
+
     def on_message(self, client, userdata, message):
         """`control` is three words and no more. A connection point that accepts
         arbitrary instructions is an attack surface; one that accepts three is a
@@ -882,6 +937,13 @@ class SpaceNavigatorProbe:
         It cannot make it open a different device, run a command, or speak to a
         different broker, and that boundary is what makes a retained payload
         somebody else wrote safe to adopt without a prompt."""
+        # AHEAD OF BOTH, because `api_get` is a press and not a document: its
+        # payload is `1`, and the JSON parse below would log it as malformed.
+        # It is not a fourth control word either — it changes nothing about
+        # this probe, it only asks it to say what it already is.
+        if self.api and self.api.handle(message, **self.api_fields()):
+            return
+
         if message.topic == self.config_topic:
             self.honour_settings(message.payload)
             return
