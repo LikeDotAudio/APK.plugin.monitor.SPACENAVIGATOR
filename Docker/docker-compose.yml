@@ -1,4 +1,4 @@
-# APK:plugin:SPACENAVIGATOR — a six-axis puck's axes and buttons on the bus, one container.
+# PLUGIN:SPACENAVIGATOR — a six-axis puck's axes and buttons on the bus, one container.
 #     COMPOSE_PROFILES=puck docker compose -f 'PODS/POD:THICK/plugin/PLUGIN:SPACENAVIGATOR/Docker/docker-compose.yml' up -d --build
 # Normally started with the other plugins, by node role (see discovery):
 #     COMPOSE_PROFILES=discovery,l2,puck docker compose -f 'PODS/POD:THICK/discovery/Docker/docker-compose.yml' up -d
