@@ -1,7 +1,7 @@
 {
   "SpaceNavigator": {
     "type": "OcaBin",
-    "implements": "PODS/POD:THICK/plugin/PLUGIN:SPACENAVIGATOR/SRC (apk-spacenavigator)",
+    "implements": "PODS/POD.THICK/PLUGINS/PLUGIN.SPACENAVIGATOR/SRC (apk-spacenavigator)",
     "description": {
       "En": "🕹️ A 3Dconnexion puck as a connection point — six axes and two buttons on the bus."
     },

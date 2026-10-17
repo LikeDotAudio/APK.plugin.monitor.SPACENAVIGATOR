@@ -430,7 +430,7 @@ mod tests {
     fn the_defaults_are_the_windows() {
         let window = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../../POD:THIN/OS/SpaceMouse/settings/space-mouse-settings.js"
+            "/../../../../POD.THIN/OS/SpaceMouse/settings/space-mouse-settings.js"
         );
         let Ok(text) = std::fs::read_to_string(window) else {
             // Loud, not silent: a skipped gate that reads green is how a

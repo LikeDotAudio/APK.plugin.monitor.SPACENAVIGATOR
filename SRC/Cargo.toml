@@ -2,7 +2,7 @@
 name = "apkaudio-spacenavigator"
 version = "0.1.0"
 edition.workspace = true
-workspace = "../../../discovery/SRC"
+workspace = "../../../DISCOVERY.Engine/SRC"
 build = "build.rs"
 
 # A six-axis puck read off a kernel event node and put on the bus. libc for the
@@ -11,8 +11,8 @@ build = "build.rs"
 # without the crate.
 [dependencies]
 # The container entry point in src/bin/apk-spacenavigator.rs.
-apk-plugin-runner = { path = "../../../discovery/SRC/RUNNER" }
-apkaudio-contracts = { path = "../../../BareMetal/SRC/contracts/rust" }
+apk-plugin-runner = { path = "../../../DISCOVERY.Engine/SRC/RUNNER" }
+apkaudio-contracts = { path = "../../../NODE.BareMetal/SRC/contracts/rust" }
 libc = "0.2"
 rumqttc = "0.24"
 serde_json = "1"
