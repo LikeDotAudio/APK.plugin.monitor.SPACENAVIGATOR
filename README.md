@@ -4,9 +4,9 @@ A six-axis puck (3Dconnexion SpaceNavigator, or anything the kernel reports the 
 
 | | |
 |---|---|
-| **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: it runs a binary from the shared plugin image built by `APK:discovery` |
-| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.monitor.SPACENAVIGATOR.git) — crate `apkaudio-spacenavigator`, bin `apk-spacenavigator`, bus token `spacenavigator` |
-| **Profile** | `puck` |
+| **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: the service `spacenavigator` `extends` `plugin-bridge` in `PODS/POD.THICK/DISCOVERY.Engine/Docker/plugin-base.yml` (compose network, not host) and runs a binary from the shared plugin image `DISCOVERY.Engine/Docker/Dockerfile` builds; `restart: on-failure` |
+| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.monitor.SPACENAVIGATOR.git) — crate `apkaudio-spacenavigator` (a member of the `DISCOVERY.Engine/SRC` cargo workspace), bins `apk-spacenavigator` (`SRC/src/bin/apk-spacenavigator.rs`) and `apk-spacenavigator-bench`, bus token `spacenavigator` |
+| **Profile** | `puck` — its own, which no node role includes: a `devices:` entry naming an unplugged puck stops the container from starting |
 | **Talks to** | the broker; one evdev node (`APK_SPACENAVIGATOR_DEVICE` mapped to `/dev/input/event0`, readable through `APK_INPUT_GID`) |
 
 It was `spacenavigator_probe.py` on the `apk-plugins-python` image until PLAN-3316.01; it is Rust on `apk-plugin-runner` now, and the four `check-*.py` scripts that guarded the probe are unit tests in the crate.
@@ -46,6 +46,57 @@ apk-spacenavigator-bench find            which node is the puck
 apk-spacenavigator-bench version         the build stamp the status carries
 apk-spacenavigator-bench confirm-sense   six prompts, observed vs declared (never sets sense_confirmed)
 ```
+
+Run the bench tool from the workspace root, `PODS/POD.THICK/DISCOVERY.Engine/SRC`, with
+`cargo run -p apkaudio-spacenavigator --bin apk-spacenavigator-bench -- find`. It touches no broker.
+
+## Run, build, test
+
+```bash
+COMPOSE_PROFILES=puck docker compose -f 'PODS/POD.THICK/PLUGINS/PLUGIN.SPACENAVIGATOR/Docker/docker-compose.yml' up -d --build
+# From PODS/POD.THICK/DISCOVERY.Engine/SRC:
+cargo test -p apkaudio-spacenavigator
+```
+
+`SRC/SpaceNavigator.json` is the puck's panel description (an `OcaBin` naming this crate as what implements it).
+Nothing in the tree reads it by that filename.
+
+## When something goes wrong
+
+- **No puck** is a steady state, not a failure: said once, then looked for again every `reconnect_ms`
+  (`session::run`, `lib.rs::run_agent`). Unplugged mid-session, the same: `device went away`, then the walk.
+- **A second probe** on the same node is refused by the per-node `flock` before it touches the broker; on the
+  same subject, by the retained status naming another holder (`SRC/src/lock.rs`, `session::subject_holder`).
+  A refusal is retried at `reconnect_ms`, said once.
+- **Eviction** — three CONNACKs in twenty seconds — ends the agent; the runner exits non-zero and
+  `restart: on-failure` restarts it. So does a config key that is missing (`settings::Tunables::load`), and
+  `reconnect = false`.
+- The Last Will is the status document itself, so a killed probe still says `offline`.
+- The loop calls `apk_plugin_runner::tick()` every pass and while waiting, so a wedge is a stall the runner
+  exits on.
+
+## Philosophy
+
+- **Identity is what the kernel reports.** The puck is the first node declaring six axes and BTN_MISC buttons —
+  no vendor or product list (`SRC/src/evdev.rs`, `config.ini` "the device"; `bench find`).
+- **Every tunable is read, none repeated.** A key missing from `config.ini` stops the agent with its name rather
+  than a second copy of the number standing in (`SRC/src/settings.rs`, PLAN-704.01).
+- **One holder per subject, refused rather than raced.** Per-node lock before the broker, retained-status check
+  before publishing, client id unique per connection and stable across restarts (`SRC/src/lock.rs`,
+  `SRC/src/session.rs`, PLAN-781.01 / PLAN-854.01).
+- **Say a steady state once.** No puck and refusals are logged once, not every retry (`session::run`).
+- **A frame is whole or not at all.** The node is drained to exhaustion each wake-up so a published frame never
+  mixes two hand positions (`session.rs` loop, `drain_to_exhaustion`).
+- **Not zero heartbeat.** Pacing restates on a heartbeat even when nothing moves (`SRC/src/settings.rs`,
+  PLAN-694.01).
+- **The binary signs its source.** `build.rs` compiles a digest of the crate into the status
+  (`build.source_sha`), so the bus says which copy is running (PLAN-856.01).
+- **The settings window owns the defaults.** `config.ini` must equal the SpaceMouse window's defaults
+  (`PODS/POD.THIN/OS/SpaceMouse/settings/space-mouse-settings.js`), and `settings.rs`'s tests read that file to hold it to that.
+
+## Plans
+
+Plans live only in `Documentation/🛣Roadmap/roadmap.htm` at the root of APK.audio.
 
 ---
 
