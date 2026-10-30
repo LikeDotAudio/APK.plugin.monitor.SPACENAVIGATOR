@@ -58,8 +58,8 @@ COMPOSE_PROFILES=puck docker compose -f 'PODS/POD.THICK/PLUGINS/PLUGIN.SPACENAVI
 cargo test -p apkaudio-spacenavigator
 ```
 
-`SRC/SpaceNavigator.json` is the puck's panel description (an `OcaBin` naming this crate as what implements it).
-Nothing in the tree reads it by that filename.
+The puck has no panel file of its own: the SpaceMouse window (`PODS/POD.THIN/OS/SpaceMouse`) reads the
+topics above. A hand-written `SpaceNavigator.json` panel that nothing loaded was removed (LOOSE-spacenavigator-spacenavigator).
 
 ## When something goes wrong
 
