@@ -94,6 +94,10 @@ topics above. A hand-written `SpaceNavigator.json` panel that nothing loaded was
 - **The settings window owns the defaults.** `config.ini` must equal the SpaceMouse window's defaults
   (`PODS/POD.THIN/OS/SpaceMouse/settings/space-mouse-settings.js`), and `settings.rs`'s tests read that file to hold it to that.
 
+## Wiki
+
+The depth — principles, architecture, delivery — is in the wiki: [Documentation/README.md](Documentation/README.md).
+
 ## Plans
 
 Plans live only in `Documentation/🛣Roadmap/roadmap.htm` at the root of APK.audio.
