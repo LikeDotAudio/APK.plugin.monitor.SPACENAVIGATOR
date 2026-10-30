@@ -4,7 +4,7 @@ Is `PLUGIN.SPACENAVIGATOR` deployed? Written by `.apk.scripts/smoke.py` from the
 
 ← [Wiki home](../README.md)
 
-**✅ PASS** — 2/2 checks, since 2026-10-30 12:50 EDT
+**✅ PASS** — 2/2 checks, since 2026-10-30 12:51 EDT
 
 | Check | Target | Result | Detail |
 |---|---|---|---|
@@ -13,4 +13,4 @@ Is `PLUGIN.SPACENAVIGATOR` deployed? Written by `.apk.scripts/smoke.py` from the
 
 Re-run: `python3 .apk.scripts/smoke.py PODS/POD.THICK/PLUGINS/PLUGIN.SPACENAVIGATOR`
 
-<!-- smoke:sig e8235f43245e since 2026-10-30 12:50 EDT -->
+<!-- smoke:sig f8c961959229 since 2026-10-30 12:51 EDT -->
