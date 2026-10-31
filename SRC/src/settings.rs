@@ -12,11 +12,13 @@
 //! on `config`, and read here. Retained matters: the tuning is waiting on the
 //! wire before this process starts, so a restart comes back configured.
 //!
-//! THE DEFAULTS ARE THE WINDOW'S DEFAULTS, and they live in `config.ini`, not
-//! here. A save in the window publishes its own defaults for every key nobody
-//! touched, so a default that differs between the two reconfigures the probe
-//! instead of describing it. `tests::the_defaults_are_the_windows` holds them
-//! together, reading both files rather than retyping either.
+//! THE DEFAULTS ARE THIS PLUGIN'S, and they live in `config.ini`, not here
+//! (audit 2026-10-30). They are published RETAINED as `defaults` in the
+//! puck's status document, and the SpaceMouse window seeds its fields from
+//! that leaf: one owner, so a save there (which publishes a value for every
+//! key) can no longer reconfigure the probe with a second copy's numbers.
+//! The test that read the window's file out of another pod is gone with the
+//! copy; `tests::the_defaults_cover_every_pacing_field` holds the shape here.
 //!
 //! WHY `pacing.heartbeat_s` IS NOT ZERO (PLAN-694.01). `on_change` means a
 //! HELD deflection publishes once and then says nothing, so a hand pushing and
@@ -437,90 +439,17 @@ mod tests {
         assert_eq!(shape(175, &cleared, &a, 0.0), shape(175, &a, &a, 0.0));
     }
 
-    /// `check-pacing-declaration.py`, re-expressed. The probe's declared
-    /// defaults and the SpaceMouse window's field defaults are the same
-    /// numbers, READ from both files — a checker that retypes the number it
-    /// checks passes the day somebody changes one and forgets the other.
+    /// The pacing group the window and every subscriber read, complete and
+    /// with the one number that has an argument behind it (PLAN-694.01).
     #[test]
-    fn the_defaults_are_the_windows() {
-        let window = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../../POD.THIN/OS/SpaceMouse/settings/space-mouse-settings.js"
-        );
-        let Ok(text) = std::fs::read_to_string(window) else {
-            // Loud, not silent: a skipped gate that reads green is how a
-            // checker proves nothing. The window lives in another pod.
-            eprintln!("⚠️  SKIPPED the_defaults_are_the_windows: {window} is not in this checkout");
-            return;
-        };
+    fn the_defaults_cover_every_pacing_field() {
         let declared = defaults().defaults;
-        let fields = window_defaults(&text);
-        let pacing: Vec<&String> = fields.keys().filter(|k| k.starts_with("pacing.")).collect();
-        let ours: Vec<String> = declared["pacing"]
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(|k| format!("pacing.{k}"))
-            .collect();
-        let mut theirs: Vec<String> = pacing.iter().map(|k| k.to_string()).collect();
-        theirs.sort();
-        let mut ours_sorted = ours.clone();
-        ours_sorted.sort();
-        assert_eq!(
-            ours_sorted, theirs,
-            "the probe and the window declare different pacing fields"
-        );
-        for key in ours.iter().chain(
-            [
-                "buttons.repeat_ms".to_string(),
-                "transport.grab".to_string(),
-            ]
-            .iter(),
-        ) {
-            let (group, leaf) = key.split_once('.').unwrap();
-            let mine = &declared[group][leaf];
-            let window_value = fields
-                .get(key)
-                .unwrap_or_else(|| panic!("the window has no {key}"));
-            let same = match (number(Some(mine)), number(Some(window_value))) {
-                (Some(a), Some(b)) if !mine.is_string() => a == b,
-                _ => mine == window_value,
-            };
-            assert!(same, "{key}: probe {mine}, window {window_value}");
-        }
-        // The one number with an argument behind it (PLAN-694.01).
-        assert!(
-            number_or(&declared["pacing"], "heartbeat_s", 0.0) > 0.0,
-            "heartbeat_s is zero"
-        );
+        let mut pacing: Vec<&str> = declared["pacing"].as_object().unwrap().keys().map(String::as_str).collect();
+        pacing.sort();
+        assert_eq!(pacing, ["heartbeat_s", "rate_hz", "when", "zero_after_ms", "zero_frame"]);
+        assert!(declared["buttons"]["repeat_ms"].is_number());
+        assert!(declared["transport"]["grab"].is_boolean());
+        assert!(number_or(&declared["pacing"], "heartbeat_s", 0.0) > 0.0, "heartbeat_s is zero");
     }
 
-    /// `key: 'group.leaf'` → its `default:`, as the JS writes it.
-    fn window_defaults(text: &str) -> std::collections::BTreeMap<String, Value> {
-        let mut out = std::collections::BTreeMap::new();
-        for chunk in text.split("{ key: '").skip(1) {
-            let Some((key, body)) = chunk.split_once('\'') else {
-                continue;
-            };
-            let body = body.split("{ key:").next().unwrap_or(body);
-            let Some(after) = body.split_once("default:").map(|(_, a)| a.trim_start()) else {
-                continue;
-            };
-            let value = if let Some(rest) = after.strip_prefix('\'') {
-                json!(rest.split('\'').next().unwrap_or(""))
-            } else {
-                let token: String = after
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-')
-                    .collect();
-                match token.as_str() {
-                    "true" => json!(true),
-                    "false" => json!(false),
-                    t => t.parse::<f64>().map(|f| json!(f)).unwrap_or(Value::Null),
-                }
-            };
-            out.insert(key.to_string(), value);
-        }
-        out
-    }
 }

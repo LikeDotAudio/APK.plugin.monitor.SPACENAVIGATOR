@@ -587,6 +587,12 @@ impl Probe {
             "tuning_as_of": self.settings_at,
             "tuning_frozen": false,
             "config_topic": self.topics.config,
+            // THE DECLARED DEFAULTS, the whole settings document before any bus
+            // overlay (audit 2026-10-30). This plugin is their ONE owner
+            // (config.ini); the SpaceMouse window seeds its fields from this
+            // retained leaf instead of declaring a second copy, so a save there
+            // cannot reconfigure the probe with numbers it never had.
+            "defaults": self.defaults,
             "build": build_stamp(),
         });
         if let Some(at) = at {
@@ -862,6 +868,10 @@ mod tests {
         assert_eq!(status["build"]["source_sha"].as_str().unwrap().len(), 12);
         assert_eq!(status["at"], json!("AT"));
         assert_eq!(status["tuning_frozen"], json!(false));
+        // The ONE published copy of the declared defaults (the window reads it).
+        assert_eq!(status["defaults"], p.defaults);
+        // Small enough for rumqttc's default 10 KiB packet ceiling, Will included.
+        assert!(status.to_string().len() < 8 * 1024, "{}", status.to_string().len());
     }
 
     /// `check-will-shape.py`, re-expressed: the Will differs from a live

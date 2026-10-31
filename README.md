@@ -91,8 +91,10 @@ topics above. A hand-written `SpaceNavigator.json` panel that nothing loaded was
   PLAN-694.01).
 - **The binary signs its source.** `build.rs` compiles a digest of the crate into the status
   (`build.source_sha`), so the bus says which copy is running (PLAN-856.01).
-- **The settings window owns the defaults.** `config.ini` must equal the SpaceMouse window's defaults
-  (`PODS/POD.THIN/OS/SpaceMouse/settings/space-mouse-settings.js`), and `settings.rs`'s tests read that file to hold it to that.
+- **This plugin owns the defaults.** `SRC/config.ini` declares them once; the probe publishes the whole
+  declared settings document retained as `defaults` in its status, and the SpaceMouse window
+  (`PODS/POD.THIN/OS/SpaceMouse/settings/space-mouse-settings.js`) seeds its fields from that leaf
+  (audit 2026-10-30) — no second copy, no test reading another pod's file.
 
 ## Wiki
 

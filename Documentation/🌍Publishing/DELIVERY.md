@@ -12,7 +12,7 @@
 
 ```bash
 cd PODS/POD.THICK/DISCOVERY.Engine/SRC
-cargo test -p apkaudio-spacenavigator     # 37 unit tests, no device, no broker
+cargo test -p apkaudio-spacenavigator     # 38 unit tests, no device, no broker
 ```
 
 The runner's self test (`System/Protocols/spacenavigator/…/selftest`) runs `self_test::self_test` in the
@@ -20,7 +20,20 @@ live container.
 
 ## Not automated
 
-- No CI workflow in this repo; tests run by hand.
+- This repo's CI runs the SDK's `plugin-ci.yml@sdk-v0.5`; the monorepo runs nothing here.
 - No image is published to a registry; every node builds `apk-plugins:local` itself.
 - Axis sense on real hardware (`bench confirm-sense`) needs a person moving the puck.
 - Pushing the submodule and bumping the root pointer is `.apk.scripts/deploy_all.py`, run by hand.
+
+## Delivered from the 2026-10-30 audit
+
+Part of the plugin image (`apk-plugins:local`) as `Plugin-SPACENAVIGATOR`; the OS SpaceMouse window is its UI. Live after the next `up-stack.sh` of the plugins (needs owner).
+
+- **One owner of the pacing defaults** — the retained status document now carries `defaults`, the whole declared settings document from `SRC/config.ini` (`Probe::status_payload`, tested; under 8 KiB with the Will). The cross-repo test `the_defaults_are_the_windows` that read `POD.THIN/OS/.../space-mouse-settings.js` is deleted; `the_defaults_cover_every_pacing_field` holds the shape here. The window side (seed its fields from `status.defaults`, drop its own copy) is a handoff to the OS owner.
+- **`libc` back in the device modules** — `session::hostname` reads `/proc/sys/kernel/hostname` (what `gethostname(2)` returns); `libc` is used only by `evdev.rs` / `lock.rs`.
+- **SDK bus session** — both sessions come from `apk_plugin_runner::session::Session`: the subject query with the runner's unique id, the puck session with `with_client_id` (its id is addressed by the retained status) and `last_will`. The pump keeps `broker_backoff::step` because it must see the error to stop. Standalone needs the next SDK tag (needs owner).
+- **CI pinned** — `plugin-ci.yml@sdk-v0.5`. Release tags: needs owner.
+- **Shared volumes included** — compose includes `plugin-volumes.yml`; `docker compose config` byte-identical.
+- **Compose `extends` plugin-base.yml** — Kept by design (PRINCIPLES.md).
+
+Tested: `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-spacenavigator` — 38 passed, no warnings.

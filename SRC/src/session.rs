@@ -26,7 +26,8 @@ use crate::evdev::{self, Node};
 use crate::lock;
 use crate::probe::{Adopted, Probe, control_word, holder_of};
 use crate::settings::Tunables;
-use rumqttc::{Client, Event, LastWill, MqttOptions, Outgoing, Packet, QoS};
+use apk_plugin_runner::session::Session;
+use rumqttc::{Event, Outgoing, Packet, QoS};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -80,28 +81,31 @@ pub fn iso_now() -> String {
 }
 
 /// The subject's host: the configured one, or the kernel's name for this box.
+///
+/// READ FROM `/proc/sys/kernel/hostname`, the same string `gethostname(2)`
+/// returns, so this module needs no `libc` — the raw calls stay in the device
+/// modules (`evdev.rs`, `lock.rs`). Not the runner's `node_name()`: that one is
+/// shortened and coerced for client ids, and the subject must keep the host's
+/// own spelling or every retained topic under it moves.
 pub fn hostname(t: &Tunables) -> String {
     if !t.host.trim().is_empty() {
         return t.host.trim().to_string();
     }
-    let mut buf = [0u8; 256];
-    // SAFETY: buf is valid for its length.
-    let rc = unsafe { libc::gethostname(buf.as_mut_ptr().cast(), buf.len()) };
-    let end = buf.iter().position(|b| *b == 0).unwrap_or(buf.len());
-    if rc == 0 && end > 0 {
-        String::from_utf8_lossy(&buf[..end]).to_string()
-    } else {
-        "unknown".into()
-    }
+    kernel_hostname().unwrap_or_else(|| "unknown".into())
 }
 
-fn options(t: &Tunables, id: &str, host: &str, port: u16) -> MqttOptions {
-    let mut options = MqttOptions::new(id, host, port);
-    options.set_keep_alive(Duration::from_secs(t.keepalive_s));
-    if let Some((username, password)) = apkaudio_contracts::broker_auth::credentials() {
-        options.set_credentials(username, password);
-    }
-    options
+fn kernel_hostname() -> Option<String> {
+    let raw = std::fs::read_to_string("/proc/sys/kernel/hostname").ok()?;
+    let name = raw.trim();
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+/// The puck's broker session, from the runner's one constructor (credentials,
+/// pacing rules), with this probe's keep-alive.
+fn session(t: &Tunables, role: &str, host: &str, port: u16) -> Session {
+    Session::new(crate::self_test::MODULE, role)
+        .to(host, port)
+        .keep_alive(Duration::from_secs(t.keepalive_s))
 }
 
 /// Open the puck: generated, the node `config.ini` names, or the first node
@@ -212,12 +216,8 @@ fn claim(t: &Tunables, probe: &Probe, quiet: bool) -> Result<Option<lock::NodeLo
 /// subscription, so this is a bounded wait for one round trip, not a poll.
 /// The bus not answering is not a reason to refuse to start.
 fn subject_holder(t: &Tunables, probe: &Probe, host: &str, port: u16) -> Option<String> {
-    let unix = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or_default();
-    let id = format!("{}_ask_{}_{unix}", t.client_id_prefix, std::process::id());
-    let (client, mut connection) = Client::new(options(t, &id, host, port), 10);
+    // The runner's unique id (`apk-spacenavigator-ask-<node>-<pid>-<nonce>`).
+    let (client, mut connection) = session(t, "ask", host, port).capacity(10).connect();
     let _ = client.try_subscribe(probe.topics.status.clone(), QoS::AtLeastOnce);
     let deadline = Instant::now() + Duration::from_millis(t.subject_wait_ms);
     let mut held = Value::Null;
@@ -286,7 +286,7 @@ struct Live<'a> {
     t: &'a Tunables,
     probe: Probe,
     node: Option<Node>,
-    client: Client,
+    client: rumqttc::Client,
     epoch: Instant,
 }
 
@@ -486,14 +486,13 @@ pub fn run(t: &Tunables, host: &str, port: u16, last: Option<Ended>) -> Outcome 
     // outright — a probe that only says goodbye on a clean exit never does.
     let connected_at = iso_now();
     let will = probe.will(&connected_at);
-    let mut opts = options(t, &probe.client_id, host, port);
-    opts.set_last_will(LastWill::new(
-        probe.topics.status.clone(),
-        will.to_string(),
-        QoS::AtLeastOnce,
-        true,
-    ));
-    let (client, connection) = Client::new(opts, 64);
+    // THE PROBE'S OWN ID, kept (`with_client_id`): the retained status names
+    // it and `subject_holder` reads it back — it is addressed, not incidental.
+    let (client, connection) = session(t, "puck", host, port)
+        .with_client_id(probe.client_id.clone())
+        .last_will(probe.topics.status.clone(), will.to_string())
+        .capacity(64)
+        .connect();
     let stopping = Arc::new(AtomicBool::new(false));
     let (done_tx, done_rx) = mpsc::channel();
     let wire = pump(connection, stopping.clone(), done_tx);
@@ -598,7 +597,7 @@ mod tests {
         let body = body.split("\n}\n").next().unwrap_or(body);
         let at = |needle: &str| body.find(needle);
         let guard = at("claim(t, &probe,").ok_or("absent: `run` never takes the node lock")?;
-        for bus in ["subject_holder(", "Client::new("] {
+        for bus in ["subject_holder(", ".connect();"] {
             let place = at(bus).ok_or_else(|| format!("`run` no longer calls {bus}"))?;
             if guard > place {
                 return Err(format!("order: the node lock is taken after `{bus}`"));
