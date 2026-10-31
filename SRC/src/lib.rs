@@ -13,10 +13,10 @@
 //! # Topics
 //!
 //! ```text
-//! {topic_base}/{branch}/{host}/telemetry  the six axes, raw and shaped, paced
-//! {topic_base}/{branch}/{host}/status     retained; the Will is the same document
-//! {topic_base}/{branch}/{host}/control    ping | poll | zero
-//! {topic_base}/{branch}/{host}/config     retained, READ — how it is tuned
+//! APK.audio/System/BareMetal/{target}/{branch}/{host}/telemetry  the six axes, raw and shaped, paced
+//! APK.audio/System/BareMetal/{target}/{branch}/{host}/status     retained; the Will is the same document
+//! APK.audio/System/BareMetal/{target}/{branch}/{host}/control    ping | poll | zero
+//! APK.audio/System/BareMetal/{target}/{branch}/{host}/config     retained, READ — how it is tuned
 //! ```
 //!
 //! `APK.audio/System/BareMetal/HID/SpaceNavigator/<host>/…` with the shipped

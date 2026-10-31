@@ -58,8 +58,11 @@ pub struct Tunables {
     pub input_dir: String,
     pub read_events: usize,
     pub synthetic: bool,
-    pub topic_base: String,
-    pub branch: String,
+    /// The contract's bareMetal target (`HID`), checked against
+    /// `topics::BAREMETAL_TARGETS` when the file is read.
+    pub target: String,
+    /// The address segments between the target and the host (`SpaceNavigator`).
+    pub branch: Vec<String>,
     pub host: String,
     pub client_id_prefix: String,
     pub client_id: String,
@@ -168,13 +171,18 @@ impl Tunables {
             .ok()
             .filter(|n| !n.trim().is_empty())
             .map_or_else(|| s.text("node"), Ok)?;
-        Ok(Tunables {
+        let tunables = Tunables {
             node,
             input_dir: s.text("input_dir")?,
             read_events: s.number("read_events")?,
             synthetic: s.flag("synthetic")?,
-            topic_base: s.text("topic_base")?,
-            branch: s.text("branch")?,
+            target: s.text("target")?,
+            branch: s
+                .text("branch")?
+                .split('/')
+                .map(|b| b.trim().to_string())
+                .filter(|b| !b.is_empty())
+                .collect(),
             host: s.text("host")?,
             client_id_prefix: s.text("client_id_prefix")?,
             client_id: s.text("client_id")?,
@@ -193,7 +201,14 @@ impl Tunables {
             confirm_timeout_s: s.number("confirm_timeout_s")?,
             confirm_settle_ms: s.number("confirm_settle_ms")?,
             defaults,
-        })
+        };
+        // A subject the contract will not build stops the agent HERE, with
+        // the key named, not at the first publish. The host is a stand-in when
+        // `host` is empty (the kernel's name is read later, per session).
+        let host = if tunables.host.trim().is_empty() { "host" } else { tunables.host.trim() };
+        crate::probe::Topics::new(&tunables.target, &tunables.branch, host)
+            .map_err(|e| format!("config.ini [spacenavigator] `target`/`branch`/`host`: {e}"))?;
+        Ok(tunables)
     }
 
     /// The compiled-in `config.ini`, or the file `APK_PLUGIN_CONFIG` names —

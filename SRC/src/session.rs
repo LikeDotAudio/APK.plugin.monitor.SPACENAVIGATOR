@@ -195,7 +195,7 @@ fn claim(t: &Tunables, probe: &Probe, quiet: bool) -> Result<Option<lock::NodeLo
             println!("   Refusing before touching the broker, so the wire carries none of it.");
             println!("   Stop that process, point this one at another `node`, or give it its own");
             println!(
-                "   `client_id` (and then its own `topic_base`, or the retained status refuses"
+                "   `client_id` (and then its own `branch`, or the retained status refuses"
             );
             println!("   it next). `take_over` does not apply: the kernel releases this lock when");
             println!("   its holder dies, so unlike a retained document it is never stale.");
@@ -365,7 +365,7 @@ impl Live<'_> {
                     println!(
                         "   (it is probably on the same event node), or give this one its own"
                     );
-                    println!("   `client_id` and `topic_base`.");
+                    println!("   `client_id` and `branch`.");
                     return true;
                 }
                 println!("✅ [{TAG}] connected as {}", self.probe.client_id);
@@ -424,7 +424,17 @@ impl Live<'_> {
 /// `reconnect_ms` hides everything else.
 pub fn run(t: &Tunables, host: &str, port: u16, last: Option<Ended>) -> Outcome {
     let said = |kind: Ended| last == Some(kind);
-    let mut probe = Probe::new(t, &hostname(t), &iso_now());
+    let host_name = hostname(t);
+    let mut probe = match Probe::new(t, &host_name, &iso_now()) {
+        Ok(probe) => probe,
+        Err(why) => {
+            // A host the contract's bareMetal grammar refuses: no subject this
+            // probe could publish under, and retrying will not change the
+            // hostname. Stop, with the reason.
+            eprintln!("🛑 [{TAG}] host '{host_name}' gives no bareMetal subject: {why}");
+            return Outcome { ended: Ended::Refused, reconnect: false, reconnect_ms: 0 };
+        }
+    };
     let policy = |p: &Probe, ended| {
         let (reconnect, reconnect_ms) = p.reconnect();
         Outcome {
@@ -468,7 +478,7 @@ pub fn run(t: &Tunables, host: &str, port: u16, last: Option<Ended>) -> Outcome 
         println!("   One retained status document per subject: a second probe here would");
         println!("   overwrite it, and its Will would mark the subject offline while the");
         println!("   first is still alive. Refusing rather than racing. Stop the other probe,");
-        println!("   give this one its own `topic_base`, or `take_over` if the status is stale.");
+        println!("   give this one its own `branch`, or `take_over` if the status is stale.");
         return policy(&probe, Ended::Refused);
     }
 

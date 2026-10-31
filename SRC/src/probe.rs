@@ -110,15 +110,29 @@ pub struct Topics {
 }
 
 impl Topics {
-    pub fn new(base: &str, branch: &str, host: &str) -> Topics {
-        let root = format!("{base}/{branch}/{host}");
-        Topics {
-            telemetry: format!("{root}/telemetry"),
-            status: format!("{root}/status"),
-            control: format!("{root}/control"),
-            config: format!("{root}/config"),
-            root,
-        }
+    /// `APK.audio/System/BareMetal/{target}/{branch…}/{host}` and its four
+    /// leaves, every one built by the contract's bareMetal family: the
+    /// retained `status`/`config` by `topics::baremetal`, the unretained
+    /// `telemetry`/`control` by `topics::baremetal_stream`. Nothing here
+    /// joins a root by hand, so a target outside BAREMETAL_TARGETS or a
+    /// segment the grammar refuses is an error, not a topic nobody reads.
+    pub fn new(target: &str, branch: &[String], host: &str) -> Result<Topics, String> {
+        use apkaudio_contracts::topics;
+        let mut path: Vec<&str> = branch.iter().map(String::as_str).collect();
+        path.push(host);
+        let leaf = |leaf: &'static str| -> Result<String, String> {
+            let mut p = path.clone();
+            p.push(leaf);
+            topics::baremetal(target, &p).map_err(|e| format!("{e:?}"))
+        };
+        let stream = |leaf: &str| topics::baremetal_stream(target, &path, leaf).map_err(|e| format!("{e:?}"));
+        Ok(Topics {
+            telemetry: stream("telemetry")?,
+            status: leaf("status")?,
+            control: stream("control")?,
+            config: leaf("config")?,
+            root: topics::baremetal(target, &path).map_err(|e| format!("{e:?}"))?,
+        })
     }
 }
 
@@ -169,11 +183,11 @@ pub struct Probe {
 }
 
 impl Probe {
-    pub fn new(t: &Tunables, hostname: &str, at: &str) -> Probe {
+    pub fn new(t: &Tunables, hostname: &str, at: &str) -> Result<Probe, String> {
         let mut probe = Probe {
             defaults: t.defaults.clone(),
             hostname: hostname.to_string(),
-            topics: Topics::new(&t.topic_base, &t.branch, hostname),
+            topics: Topics::new(&t.target, &t.branch, hostname)?,
             client_id: t.client_id.clone(),
             client_id_given: !t.client_id.is_empty(),
             node: None,
@@ -200,7 +214,7 @@ impl Probe {
             synthetic_t: 0.0,
         };
         probe.apply_pacing();
-        probe
+        Ok(probe)
     }
 
     // ------------------------------------------------------- who this is
@@ -635,7 +649,7 @@ mod tests {
     }
 
     fn probe() -> Probe {
-        let mut p = Probe::new(&tunables(), "bench", "T0");
+        let mut p = Probe::new(&tunables(), "bench", "T0").unwrap();
         p.node = Some("/dev/input/event9".into());
         p.derive_client_id("APK_SpaceNavigator");
         p
@@ -666,18 +680,39 @@ mod tests {
         );
     }
 
+    /// The subject is the contract's bareMetal family: a target outside
+    /// BAREMETAL_TARGETS, or a branch the grammar refuses, is an error at
+    /// load rather than a topic nothing subscribes to.
+    #[test]
+    fn the_subject_is_built_by_the_contract() {
+        let t = tunables();
+        assert_eq!(
+            p_root(&t),
+            apkaudio_contracts::topics::baremetal("HID", &["SpaceNavigator", "bench"]).unwrap()
+        );
+        assert!(Topics::new("NotATarget", &t.branch, "bench").is_err());
+        assert!(Topics::new("HID", &["Space Navigator".to_string()], "bench").is_err());
+        assert!(Topics::new("HID", &t.branch, "host.example.org").is_ok());
+        let bad = crate::CONFIG_INI.replace("target = HID", "target = Nowhere");
+        assert!(Tunables::from_ini(&bad).unwrap_err().contains("target"));
+    }
+
+    fn p_root(t: &Tunables) -> String {
+        Probe::new(t, "bench", "T0").unwrap().topics.root
+    }
+
     #[test]
     fn the_client_id_is_host_and_node_and_a_given_one_stands() {
         let p = probe();
         assert_eq!(p.client_id, "APK_SpaceNavigator_bench_event9");
-        let mut none = Probe::new(&tunables(), "bench", "T0");
+        let mut none = Probe::new(&tunables(), "bench", "T0").unwrap();
         assert_eq!(
             none.derive_client_id("APK_SpaceNavigator"),
             "APK_SpaceNavigator_bench_nonode"
         );
         let mut t = tunables();
         t.client_id = "mine".into();
-        let mut given = Probe::new(&t, "bench", "T0");
+        let mut given = Probe::new(&t, "bench", "T0").unwrap();
         given.node = Some("/dev/input/event3".into());
         assert_eq!(given.derive_client_id("APK_SpaceNavigator"), "mine");
     }

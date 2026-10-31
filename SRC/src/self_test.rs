@@ -16,6 +16,15 @@ pub const MODULE: &str = "spacenavigator";
 pub fn self_test(depth: Depth) -> Report {
     let mut report = Report::new(MODULE, depth);
 
+    // The house pair every crate answers (PLUGINS/_template): this crate can
+    // address its own self-test mailbox, and under the name config.ini uses.
+    report.record(Check::from_result(
+        "landing_spots_build",
+        Depth::Own,
+        "both inputs and all three readbacks address a legal topic",
+        landing_spots(),
+    ));
+
     report.record(Check::from_result(
         "config_section_still_names_this_module",
         Depth::Own,
@@ -64,7 +73,7 @@ pub fn self_test(depth: Depth) -> Report {
 
 fn will_carries_the_status() -> Result<(), String> {
     let tunables = crate::settings::Tunables::from_ini(crate::CONFIG_INI)?;
-    let probe = crate::probe::Probe::new(&tunables, "selftest", "T0");
+    let probe = crate::probe::Probe::new(&tunables, "selftest", "T0")?;
     let live = probe.status_payload("online", Some("T1"));
     let will = probe.will("T0");
     for key in live
@@ -79,6 +88,18 @@ fn will_carries_the_status() -> Result<(), String> {
     if will.get("at").is_some() {
         return Err("`at` is on the Will".into());
     }
+    Ok(())
+}
+
+/// The four self-test topics, built. An error here is a module name that
+/// stopped being a legal topic segment, which would silently detach this crate
+/// from its own mailbox rather than fail anywhere visible.
+fn landing_spots() -> Result<(), String> {
+    use apkaudio_contracts::self_test as st;
+    st::engage_topic(MODULE).map_err(|e| format!("{e:?}"))?;
+    st::run_topic(MODULE).map_err(|e| format!("{e:?}"))?;
+    apkaudio_contracts::baremetal_io::module_incoming(MODULE, st::LEAF_RESULT).map_err(|e| format!("{e:?}"))?;
+    apkaudio_contracts::baremetal_io::module_incoming(MODULE, st::LEAF_REPORT).map_err(|e| format!("{e:?}"))?;
     Ok(())
 }
 
@@ -100,6 +121,7 @@ mod tests {
     #[test]
     fn the_module_name_is_a_legal_topic_segment() {
         assert!(apkaudio_contracts::topics::is_segment(MODULE));
+        assert_eq!(landing_spots(), Ok(()));
     }
 
     #[test]
