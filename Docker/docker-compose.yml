@@ -29,6 +29,10 @@ services:
     # WHAT THIS IS, said by the container itself (PLAN-3409.01): DockTor reads
     # these with docker inspect, so its purpose and endpoint panes keep no list.
     labels:
+      # HOW THE DISCOVERY ENGINE RAISES IT (ROAD-3437 step 3A): its launch table
+      # is these two labels, equal to config.ini [spacenavigator] raise/serves (check.sh raise-labels).
+      audio.apk.raise: "compose"
+      audio.apk.serves: "spacenavigator"
       audio.apk.purpose: "3Dconnexion SpaceNavigator on the bus"
       audio.apk.purpose.what: "apk-spacenavigator on apk-plugins:local, reading the device at APK_SPACENAVIGATOR_DEVICE (by-id path) and publishing six axes and two buttons. Docker refuses to create it when that device is not plugged in."
       audio.apk.purpose.why: "It turns the puck into a controller anything on the bus can use. Its own role, included in no default, because a device named in devices: must exist."
