@@ -20,7 +20,7 @@ live container.
 
 ## Not automated
 
-- This repo's CI runs the SDK's `plugin-ci.yml@sdk-v0.7`; the monorepo runs nothing here.
+- This repo's CI runs the SDK's `plugin-ci.yml@sdk-v0.9`; the monorepo runs nothing here.
 - No image is published to a registry; every node builds `apk-plugins:local` itself.
 - Axis sense on real hardware (`bench confirm-sense`) needs a person moving the puck.
 - Pushing the submodule and bumping the root pointer is `.apk.scripts/deploy_all.py`, run by hand.
@@ -38,3 +38,4 @@ Part of the plugin image (`apk-plugins:local`) as `Plugin-SPACENAVIGATOR`; the O
 
 Tested: `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-spacenavigator` — 38 passed, no warnings.
 - **SDK tag `sdk-v0.7`** (02098f4 → ac26fbd) — `SRC/Cargo.toml` (runner and contracts) and `.github/workflows/ci.yml` (`plugin-ci.yml@sdk-v0.7`). v0.7 carries the runner's `session`, `unkept` and `docker/plugin-volumes.yml`, so the standalone build the items above waited on now works. Verified 2026-10-31: `git archive HEAD`, extracted alone, `cd SRC && cargo test` 38 passed.
+- **SDK `sdk-v0.9`** (PLAN-3432.01) — `SRC/Cargo.toml` takes the SDK at `tag = "sdk-v0.9"`; `.github/workflows/ci.yml` calls `plugin-ci.yml@sdk-v0.9`. Verified 2026-10-31: the tree alone (`git archive`, no `.cargo` patch) against GitHub, `cargo test --workspace --locked` in `SRC` — 38 pass; one `apkaudio-contracts` in the lock.
