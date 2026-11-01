@@ -65,6 +65,7 @@ pub fn run_agent(mqtt_host: &str, mqtt_port: u16) {
         Ok(t) => t,
         Err(why) => {
             eprintln!("🛑 [SpaceNavigator] {why}");
+            apk_plugin_runner::loopback::fatal(format!("config.ini: {why}"));
             return;
         }
     };
@@ -72,6 +73,12 @@ pub fn run_agent(mqtt_host: &str, mqtt_port: u16) {
     loop {
         let outcome = session::run(&tunables, mqtt_host, mqtt_port, last);
         if outcome.ended == Ended::Evicted || !outcome.reconnect {
+            // The agent stops here (the container restarts it): say why.
+            apk_plugin_runner::loopback::fatal(format!(
+                "session ended {:?}{}",
+                outcome.ended,
+                if outcome.reconnect { "" } else { " with reconnect off" }
+            ));
             return;
         }
         if last != Some(outcome.ended) {

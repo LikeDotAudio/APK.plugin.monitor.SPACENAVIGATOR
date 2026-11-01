@@ -1,0 +1,78 @@
+# Part of the APK.audio project — http://APK.audio — made by Anthony Kuzub
+# MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
+#
+# WHAT THIS AGENT IS, compiled into apk-spacenavigator by
+# `manifest = "agent.toml"` in src/bin/apk-spacenavigator.rs
+# (apkaudio_contracts::embedded_manifest!, ROAD-3472 / ROAD-3478). Not read at
+# run time: the image carries the binary, not this file.
+
+[agent]
+name = "spacenavigator"
+kind = "vendor"
+title = "3Dconnexion SpaceNavigator probe"
+status = "live"
+summary = "Reads a six-axis puck's evdev node and publishes its shaped axes and buttons as bareMetal HID telemetry, with a retained status and a last will."
+
+[telemetry]
+# GET /status and GET /telemetry on 127.0.0.1:8218. A PACKET is one evdev
+# event read off the puck's node (src/session.rs::run, each event a
+# Node::drain returned). `running` with no puck plugged in — or in
+# `synthetic` mode, whose frames are made up and not counted — `serving` once
+# the puck has moved or been pressed.
+# PLUGIN-BRIDGE NETWORKING: this container is on the compose bridge, not the
+# host network, so its 127.0.0.1 is its own and NODE.BareMetal's supervisor
+# cannot reach this port from the host — it reads `unknown` until that is
+# solved. Served anyway, so `docker exec` can ask. APK_TELEMETRY_PORT moves it;
+# 0 turns it off.
+port = 8218
+
+[config]
+# Every key of config.ini's [spacenavigator] that code reads: raise by
+# apk-plugin-runner (module_raise); every other key by src/settings.rs
+# Tunables::from_ini, which requires each one. A key added there and not here
+# is counted in `unread_config_keys`.
+reads = [
+    "raise",
+    "node",
+    "input_dir",
+    "read_events",
+    "synthetic",
+    "reconnect",
+    "reconnect_ms",
+    "target",
+    "branch",
+    "host",
+    "client_id_prefix",
+    "client_id",
+    "take_over",
+    "subject_wait_ms",
+    "eviction_connects",
+    "eviction_window_s",
+    "lock_dirs",
+    "keepalive_s",
+    "axis_enabled",
+    "invert",
+    "full_scale",
+    "deadband",
+    "sensitivity",
+    "curve",
+    "gamma",
+    "smoothing",
+    "clamp",
+    "role",
+    "rate_hz",
+    "when",
+    "heartbeat_s",
+    "zero_frame",
+    "zero_after_ms",
+    "repeat_ms",
+    "telemetry_qos",
+    "status_qos",
+    "retain_status",
+    "mode",
+    "grab",
+    "drain_to_exhaustion",
+    "confirm_threshold",
+    "confirm_timeout_s",
+    "confirm_settle_ms",
+]

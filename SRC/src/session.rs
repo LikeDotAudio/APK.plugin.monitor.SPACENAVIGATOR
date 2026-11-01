@@ -297,22 +297,31 @@ impl Live<'_> {
 
     fn publish_status(&self, state: &str) {
         let payload = self.probe.status_payload(state, Some(&iso_now()));
-        let _ = self.client.try_publish(
-            self.probe.topics.status.clone(),
-            qos(self.probe.status_qos()),
-            self.probe.retain_status(),
-            payload.to_string(),
+        // Counted (ROAD-3478): a refusal is a publish_failure, not silence.
+        apk_plugin_runner::loopback::published(
+            self.client
+                .try_publish(
+                    self.probe.topics.status.clone(),
+                    qos(self.probe.status_qos()),
+                    self.probe.retain_status(),
+                    payload.to_string(),
+                )
+                .is_ok(),
         );
     }
 
     fn publish_telemetry(&mut self, force: bool) {
         let now = self.now();
         if let Some(frame) = self.probe.telemetry(force, now, &iso_now()) {
-            let _ = self.client.try_publish(
-                self.probe.topics.telemetry.clone(),
-                qos(self.probe.telemetry_qos()),
-                false,
-                frame.to_string(),
+            apk_plugin_runner::loopback::published(
+                self.client
+                    .try_publish(
+                        self.probe.topics.telemetry.clone(),
+                        qos(self.probe.telemetry_qos()),
+                        false,
+                        frame.to_string(),
+                    )
+                    .is_ok(),
             );
         }
     }
@@ -524,7 +533,14 @@ pub fn run(t: &Tunables, host: &str, port: u16, last: Option<Ended>) -> Outcome 
             Some(node) => {
                 if node.wait(wait_ms) {
                     match node.drain(t.read_events, exhaust) {
-                        Ok(events) => live.probe.fold(&events),
+                        Ok(events) => {
+                            // TRAFFIC, counted for the loopback telemetry
+                            // (ROAD-3478): one per evdev event off the puck.
+                            for _ in &events {
+                                apk_plugin_runner::loopback::packet_received();
+                            }
+                            live.probe.fold(&events)
+                        }
                         Err(e) => {
                             println!("🔌 [{TAG}] device went away ({e})");
                             break Ended::Unplugged;

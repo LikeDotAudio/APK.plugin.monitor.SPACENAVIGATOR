@@ -347,6 +347,18 @@ pub fn shape(value: i32, axis: &Value, defaults: &Value, previous: f64) -> (f64,
 mod tests {
     use super::*;
 
+    /// The manifest the binary compiles in parses, declares the loopback port
+    /// and lists every key of config.ini's [spacenavigator] as read (ROAD-3478).
+    #[test]
+    fn the_compiled_in_manifest_parses_and_reads_every_config_key() {
+        let manifest = apkaudio_contracts::embedded_manifest!().expect("agent.toml parses");
+        assert_eq!(manifest.name, "spacenavigator");
+        assert_eq!(manifest.telemetry_port, 8218);
+        let config = apk_plugin_runner::ini_to_json(include_str!("../config.ini"));
+        let keys: Vec<&str> = config["spacenavigator"].as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(manifest.unread_config_keys(keys), Some(0), "a [spacenavigator] key nothing reads");
+    }
+
     fn defaults() -> Tunables {
         Tunables::from_ini(crate::CONFIG_INI).expect("the shipped config.ini is complete")
     }
