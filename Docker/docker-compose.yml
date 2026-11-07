@@ -37,6 +37,15 @@ services:
       audio.apk.purpose.what: "apk-spacenavigator on apk-plugins:local, reading the device at APK_SPACENAVIGATOR_DEVICE (by-id path) and publishing six axes and two buttons. Docker refuses to create it when that device is not plugged in."
       audio.apk.purpose.why: "It turns the puck into a controller anything on the bus can use. Its own role, included in no default, because a device named in devices: must exist."
     command: ["apk-spacenavigator"]
+    # THE BENCH'S NAME, NOT THE CONTAINER'S. The probe names its subject after
+    # the kernel hostname (config.ini `host =` empty), and inside a container
+    # that is the container id — so every recreate (a rebuild, a DockTor raise,
+    # a hot-plug fix) moved the puck to a new …/SpaceNavigator/<id>/ tree and
+    # left the old one retained behind it. The SpaceMouse window then sat on a
+    # dead host reading "no puck heard". Sharing the host's UTS namespace makes
+    # /proc/sys/kernel/hostname the machine's own name: one stable tree per
+    # bench, which is what config.ini says the subject is.
+    uts: host
     # ITS OWN PROFILE, and no role includes it: a device named in `devices:`
     # that is not plugged in makes the container refuse to start, so only a box
     # with a puck on it says `puck`.
