@@ -440,7 +440,7 @@ pub fn run(t: &Tunables, host: &str, port: u16, last: Option<Ended>) -> Outcome 
             // A host the contract's bareMetal grammar refuses: no subject this
             // probe could publish under, and retrying will not change the
             // hostname. Stop, with the reason.
-            eprintln!("🛑 [{TAG}] host '{host_name}' gives no bareMetal subject: {why}");
+            apk_plugin_runner::elog!(error, "🛑 [{TAG}] host '{host_name}' gives no bareMetal subject: {why}");
             return Outcome { ended: Ended::Refused, reconnect: false, reconnect_ms: 0 };
         }
     };

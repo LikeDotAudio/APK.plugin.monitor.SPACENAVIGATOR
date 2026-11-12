@@ -64,7 +64,7 @@ pub fn run_agent(mqtt_host: &str, mqtt_port: u16) {
     let tunables = match settings::Tunables::load() {
         Ok(t) => t,
         Err(why) => {
-            eprintln!("🛑 [SpaceNavigator] {why}");
+            apk_plugin_runner::elog!(error, "🛑 [SpaceNavigator] {why}");
             apk_plugin_runner::loopback::fatal(format!("config.ini: {why}"));
             return;
         }
