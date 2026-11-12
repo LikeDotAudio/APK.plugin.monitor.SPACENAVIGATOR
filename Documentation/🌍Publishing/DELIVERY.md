@@ -40,5 +40,13 @@ Tested: `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-spacen
 - **SDK tag `sdk-v0.7`** (02098f4 → ac26fbd) — `SRC/Cargo.toml` (runner and contracts) and `.github/workflows/ci.yml` (`plugin-ci.yml@sdk-v0.7`). v0.7 carries the runner's `session`, `unkept` and `docker/plugin-volumes.yml`, so the standalone build the items above waited on now works. Verified 2026-10-31: `git archive HEAD`, extracted alone, `cd SRC && cargo test` 38 passed.
 - **SDK `sdk-v0.9`** (PLAN-3432.01) — `SRC/Cargo.toml` takes the SDK at `tag = "sdk-v0.9"`; `.github/workflows/ci.yml` calls `plugin-ci.yml@sdk-v0.9`. Verified 2026-10-31: the tree alone (`git archive`, no `.cargo` patch) against GitHub, `cargo test --workspace --locked` in `SRC` — 38 pass; one `apkaudio-contracts` in the lock.
 
+## Delivered 2026-11-11 – 2026-11-12
+
+From this repository's own commits (the commit message is the record):
+
+- ROAD-3677: confirm-sense refuses when the node is grabbed; Docker/confirm-sense.sh releases the probe's grab for the form and restores the retained config (`2dcf87c`)
+- pin sdk-v2.4 (ROAD-3731: contracts 2.4.0 published) (`f328918`)
+- ROAD-3731: error/warn prints go through apk_plugin_runner::elog! (2 lines) so they reach System/Log/<token>/<level> (`6e976d8`)
+
 ## Releases
 - **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — on `sdk-v2.0` (contracts 2.0.0); every manifest says 2.0.0; GitHub release `v2.0.0`.
