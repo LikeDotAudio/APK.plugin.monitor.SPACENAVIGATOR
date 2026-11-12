@@ -106,6 +106,19 @@ pub fn confirm_sense(t: &Tunables, node: Option<&str>) -> i32 {
         println!("❌ No puck found. Plug it in, or name the node.");
         return 1;
     };
+    // ANOTHER READER'S EVIOCGRAB MAKES THIS FORM BLIND. The probe grabs when its
+    // retained config says `transport.grab: true`, and then not one event reaches
+    // this node's other readers: six NOT OBSERVED with a hand on the puck, which
+    // reads as a dead axis. So take the grab ourselves first: EBUSY is the probe
+    // (or anything else) holding it, and the form is not run. Held, it also keeps
+    // the desktop still while the puck is pushed; closing the node releases it.
+    if let Err(e) = node.grab(true) {
+        println!("❌ {} is grabbed by another reader ({e}).", node.path);
+        println!("   Every event goes to that reader alone, so this form would see nothing.");
+        println!("   The probe grabs when its retained config says transport.grab = true:");
+        println!("   release it (Docker/confirm-sense.sh does, and puts it back), then run again.");
+        return 1;
+    }
     let timeout = Duration::from_secs_f64(t.confirm_timeout_s);
     let settle = Duration::from_millis(t.confirm_settle_ms);
     println!("🕹️ Confirming the axis sense of {name} on {}", node.path);
@@ -200,6 +213,7 @@ pub fn confirm_sense(t: &Tunables, node: Option<&str>) -> i32 {
         println!("   is not fixable from the config at all.");
     }
     println!("\n   node {} · {}", node.path, crate::session::iso_now());
+    let _ = node.grab(false);
     i32::from(!ok)
 }
 

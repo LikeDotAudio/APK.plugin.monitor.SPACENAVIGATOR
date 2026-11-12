@@ -49,6 +49,64 @@ apk-spacenavigator-bench confirm-sense   six prompts, observed vs declared (neve
 
 Run the bench tool from the workspace root, `PODS/POD.THICK/DISCOVERY.Engine/SRC`, with
 `cargo run -p apkaudio-spacenavigator --bin apk-spacenavigator-bench -- find`. It touches no broker.
+It is also in the image: `docker exec Plugin-SPACENAVIGATOR apk-spacenavigator-bench find`.
+
+`confirm-sense` takes the node's EVIOCGRAB for its run (so the desktop holds still while
+you push) and **refuses when another reader holds it** — the probe does whenever the
+retained `config` says `transport.grab: true` (this bench's does, since 2026-11-08), and
+then not one event would reach the form: six NOT OBSERVED with a hand on the puck.
+
+## Confirming the sense by hand (ROAD-3677) — one minute
+
+Nobody has yet moved the cap for the record. Everything else is ready:
+`sense_confirmed` is `false`, every axis is `invert: false`, `sensitivity 1`, `deadband 4`,
+`full_scale 350`, `curve linear` — so today `unit = raw / 350` on every axis, unsigned and
+unswapped. The declared frame is right-handed, **+X right, +Y forward (away from you),
++Z up**; pitch + = nose up, roll + = tilt right, yaw + = counter-clockwise seen from above.
+
+1. Type (from the repo root, in a terminal or as a `! …` line in a Claude session):
+
+   ```
+   bash 'PODS/POD.THICK/PLUGINS/PLUGIN.SPACENAVIGATOR/Docker/confirm-sense.sh'
+   ```
+
+   It releases the probe's grab for the run (retained `config` with `transport.grab: false`),
+   runs the form in `Plugin-SPACENAVIGATOR`, and puts the original `config` back byte for
+   byte on any exit, Ctrl+C included.
+
+2. Six prompts, in this order. For each: **push and hold about a second, firmly, then let
+   go** — the prompt ends half a second after the cap is still, and gives up after 20 s.
+
+   | # | axis | do this |
+   |---|---|---|
+   | 1 | x | slide the cap **right** |
+   | 2 | y | slide it **forward, away from you** |
+   | 3 | z | **lift** it up |
+   | 4 | pitch | tilt the **front edge up** (nose up) |
+   | 5 | roll | tilt it to the **right** |
+   | 6 | yaw | twist it **counter-clockwise** (seen from above) |
+
+3. Read the table it prints. Per axis the verdict is:
+   - `agrees` — nothing to do.
+   - `INVERTED` — set `invert: true` on that axis in the retained `config` (the SpaceMouse
+     window does it), one place for every subscriber; never a sign flip in a consumer.
+   - `WRONG AXIS (…)` — an axis-order fault: not fixable from the config; report it.
+   - `NOT OBSERVED` — pushed too softly (the bar is 60 counts of 350) or too late; run again.
+
+4. All six `agrees` → flipping `SENSE_CONFIRMED` to `true` in `SRC/src/probe.rs` is the
+   deliberate edit the form asks for (it never sets it itself). Say "all six agree" and a
+   session can make that edit and rebuild (`up-stack.sh PLUGIN.SPACENAVIGATOR`).
+
+Watching the live mapping instead (no form, the probe's own numbers, `raw` = counts and
+`unit` = what every consumer gets):
+
+```
+mosquitto_sub -h 127.0.0.1 -t 'APK.audio/System/BareMetal/HID/SpaceNavigator/+/telemetry' | jq -c '{raw,unit}'
+```
+
+What is still the owner's after the form: flying each surface (desktop, CAD, Acoustic room
+and walls, Mixer, graphs) and tuning `OS.PUCK_ROUTE` speeds
+(`PODS/POD.THIN/OS/SpaceMouse/route/route-puck.js`).
 
 ## Run, build, test
 

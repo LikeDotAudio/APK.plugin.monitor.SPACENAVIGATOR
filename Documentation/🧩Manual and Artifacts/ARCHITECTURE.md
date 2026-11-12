@@ -10,7 +10,8 @@
 - Drive: publish `ping`, `poll` or `zero` to `…/control`; publish settings retained to `…/config` (the
   SpaceMouse window does this).
 - Bench, no broker: `cargo run -p apkaudio-spacenavigator --bin apk-spacenavigator-bench -- find|version|confirm-sense`
-  from `PODS/POD.THICK/DISCOVERY.Engine/SRC`.
+  from `PODS/POD.THICK/DISCOVERY.Engine/SRC`. Against the live probe: `Docker/confirm-sense.sh` releases
+  the probe's grab for the form and restores the retained config (README, *Confirming the sense by hand*).
 
 ## Inside
 
