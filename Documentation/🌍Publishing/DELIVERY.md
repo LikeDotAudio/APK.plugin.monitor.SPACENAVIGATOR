@@ -47,6 +47,7 @@ From this repository's own commits (the commit message is the record):
 - ROAD-3677: confirm-sense refuses when the node is grabbed; Docker/confirm-sense.sh releases the probe's grab for the form and restores the retained config (`2dcf87c`)
 - pin sdk-v2.4 (ROAD-3731: contracts 2.4.0 published) (`f328918`)
 - ROAD-3731: error/warn prints go through apk_plugin_runner::elog! (2 lines) so they reach System/Log/<token>/<level> (`6e976d8`)
+- probe.rs: inline tests moved to probe/tests.rs (ROAD-3758) (`ccafd0d`)
 
 ## Releases
 - **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — on `sdk-v2.0` (contracts 2.0.0); every manifest says 2.0.0; GitHub release `v2.0.0`.
