@@ -8,5 +8,6 @@ How to use it and how it is built.
 | Page | What |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture — PLUGIN.SPACENAVIGATOR |
+| [INTERFACES.md](INTERFACES.md) | APK.plugin.monitor.SPACENAVIGATOR — interfaces and deployment |
 | [SMOKE.md](SMOKE.md) | Smoke test — PLUGIN.SPACENAVIGATOR |
 <!-- /wiki:index -->
